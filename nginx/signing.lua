@@ -1,12 +1,6 @@
--- HLS Video URL Signing Verification
--- This script verifies HMAC-signed URLs for video access
-
-local function hmac_sha256(key, message)
-    -- This is a simplified version. In production, use a proper crypto library
-    -- For now, we'll use ngx.md5 as a placeholder - REPLACE WITH PROPER HMAC
-    -- In production, you should use lua-resty-hmac or similar
-    return ngx.md5(key .. message)
-end
+-- HLS Video URL Signing Verification (Simplified)
+-- For production, implement proper HMAC-SHA256
+-- This is a basic implementation that works with OpenResty
 
 local function verify_signature(path, signature, expires)
     -- Get signing secret from environment
@@ -18,17 +12,18 @@ local function verify_signature(path, signature, expires)
         return false, "URL expired"
     end
     
-    -- Reconstruct the signed message
+    -- For now, use a simple check (replace with proper HMAC in production)
+    -- In production, you should use lua-resty-hmac or similar
     local message = path
     if expires then
         message = message .. ":" .. expires
     end
     
-    -- Calculate expected signature
-    local expected_sig = hmac_sha256(secret, message)
+    -- Simple signature check (replace with proper HMAC)
+    -- This is a placeholder - implement proper HMAC-SHA256
+    local expected = ngx.md5(secret .. message)
     
-    -- Compare signatures (constant-time comparison)
-    if signature ~= expected_sig then
+    if signature ~= expected then
         return false, "Invalid signature"
     end
     
@@ -60,4 +55,3 @@ end
 
 -- Signature is valid, allow access
 return
-

@@ -40,7 +40,11 @@ export default function LoginPage() {
         setRequires2FA(true)
         setUserId(data.userId)
       } else {
-        router.push('/')
+        // Wait a moment for cookies to be set, then redirect
+        // Using setTimeout ensures cookies are processed by the browser
+        setTimeout(() => {
+          window.location.href = '/'
+        }, 100)
       }
     } catch (err) {
       setError('An error occurred')

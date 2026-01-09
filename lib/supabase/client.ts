@@ -1,8 +1,13 @@
-import { createClientComponentClient } from '@supabase/ssr'
+'use client'
+
+import { createBrowserClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 
 export function createSupabaseClient() {
-  return createClientComponentClient()
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  
+  return createBrowserClient(supabaseUrl, supabaseAnonKey)
 }
 
 export function createSupabaseAdminClient() {
@@ -16,4 +21,3 @@ export function createSupabaseAdminClient() {
     }
   })
 }
-

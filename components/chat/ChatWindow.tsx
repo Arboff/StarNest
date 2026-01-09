@@ -21,10 +21,16 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [user, setUser] = useState<{ id: string } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const supabase = createSupabaseClient()
 
   useEffect(() => {
+    // Get current user
+    supabase.auth.getUser().then(({ data }: { data: { user: { id: string } | null } }) => {
+      setUser(data.user)
+    })
+
     loadMessages()
 
     // Subscribe to new messages
@@ -86,8 +92,6 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
 
     setLoading(false)
   }
-
-  const { data: { user } } = await supabase.auth.getUser()
 
   return (
     <div className="flex flex-col h-full">

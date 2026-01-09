@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth'
 import AdminDashboard from '@/components/admin/AdminDashboard'
+import PasswordChangeGuard from '@/components/admin/PasswordChangeGuard'
 
 export default async function AdminPage() {
   const supabase = await createSupabaseServerClient()
@@ -16,6 +17,10 @@ export default async function AdminPage() {
     redirect('/')
   }
 
-  return <AdminDashboard />
+  return (
+    <PasswordChangeGuard>
+      <AdminDashboard />
+    </PasswordChangeGuard>
+  )
 }
 

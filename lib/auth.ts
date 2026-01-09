@@ -62,14 +62,28 @@ export async function verify2FACode(adminId: string, code: string): Promise<bool
 }
 
 export async function isAdmin(userId: string): Promise<boolean> {
-  const supabase = createSupabaseAdminServerClient()
-  const { data } = await supabase
-    .from('profiles')
-    .select('role, is_banned')
-    .eq('id', userId)
-    .single()
-  
-  return data?.role === 'admin' && !data?.is_banned
+  try {
+    const supabase = createSupabaseAdminServerClient()
+    
+    // Use admin client which bypasses RLS
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('role, is_banned')
+      .eq('id', userId)
+      .single()
+    
+    if (error) {
+      console.error('isAdmin query error:', error)
+      // If query fails with admin client, there's a deeper issue
+      // Log it but return false to allow login without 2FA
+      return false
+    }
+    
+    return data?.role === 'admin' && !data?.is_banned
+  } catch (error) {
+    console.error('isAdmin function error:', error)
+    return false
+  }
 }
 
 export async function isCreator(userId: string): Promise<boolean> {

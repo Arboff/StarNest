@@ -4,6 +4,46 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- Enable pgcrypto for hashing
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+-- Create auth schema if it doesn't exist (GoTrue will manage it, but we need it for FK)
+CREATE SCHEMA IF NOT EXISTS auth;
+
+-- Create basic auth.users table structure if it doesn't exist
+-- GoTrue will manage this, but we need it for foreign key references
+CREATE TABLE IF NOT EXISTS auth.users (
+    id UUID PRIMARY KEY,
+    instance_id UUID,
+    email TEXT,
+    encrypted_password TEXT,
+    email_confirmed_at TIMESTAMPTZ,
+    invited_at TIMESTAMPTZ,
+    confirmation_token TEXT,
+    confirmation_sent_at TIMESTAMPTZ,
+    recovery_token TEXT,
+    recovery_sent_at TIMESTAMPTZ,
+    email_change_token_new TEXT,
+    email_change TEXT,
+    email_change_sent_at TIMESTAMPTZ,
+    last_sign_in_at TIMESTAMPTZ,
+    raw_app_meta_data JSONB,
+    raw_user_meta_data JSONB,
+    is_super_admin BOOLEAN,
+    created_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ,
+    phone TEXT,
+    phone_confirmed_at TIMESTAMPTZ,
+    phone_change TEXT,
+    phone_change_token TEXT,
+    phone_change_sent_at TIMESTAMPTZ,
+    confirmed_at TIMESTAMPTZ,
+    email_change_token_current TEXT,
+    email_change_confirm_status SMALLINT,
+    banned_until TIMESTAMPTZ,
+    reauthentication_token TEXT,
+    reauthentication_sent_at TIMESTAMPTZ,
+    is_sso_user BOOLEAN NOT NULL DEFAULT false,
+    deleted_at TIMESTAMPTZ
+);
+
 -- Create custom types
 CREATE TYPE user_role AS ENUM ('admin', 'creator', 'subscriber');
 CREATE TYPE media_type AS ENUM ('image', 'video');

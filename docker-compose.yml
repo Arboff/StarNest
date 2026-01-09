@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # PostgreSQL Database
   postgres:
@@ -35,20 +33,22 @@ services:
       GOTRUE_API_PORT: 9999
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres?search_path=auth
-      GOTRUE_SITE_URL: http://${SITE_DOMAIN}:3000
-      GOTRUE_URI_ALLOW_LIST: http://${SITE_DOMAIN}:3000,http://localhost:3000
+      GOTRUE_SITE_URL: http://localhost:3000
+      GOTRUE_API_EXTERNAL_URL: http://localhost:8000/auth/v1
+      API_EXTERNAL_URL: http://localhost:8000/auth/v1
+      GOTRUE_URI_ALLOW_LIST: http://${SITE_DOMAIN:-localhost}:3000,http://localhost:3000
       GOTRUE_DISABLE_SIGNUP: false
       GOTRUE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-your-super-secret-jwt-token-with-at-least-32-characters-long}
       GOTRUE_JWT_EXP: 3600
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_EXTERNAL_EMAIL_ENABLED: true
-      GOTRUE_MAILER_AUTOCONFIRM: false
-      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_FROM_EMAIL}
-      GOTRUE_SMTP_HOST: ${SMTP_HOST}
-      GOTRUE_SMTP_PORT: ${SMTP_PORT}
-      GOTRUE_SMTP_USER: ${SMTP_USER}
-      GOTRUE_SMTP_PASS: ${SMTP_PASSWORD}
-      GOTRUE_SMTP_SENDER_NAME: ${SITE_NAME}
+      GOTRUE_MAILER_AUTOCONFIRM: true
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_FROM_EMAIL:-noreply@starnest.local}
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-smtp-server}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-1025}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-noreply@starnest.local}
+      GOTRUE_SMTP_PASS: ${SMTP_PASSWORD:-password}
+      GOTRUE_SMTP_SENDER_NAME: ${SITE_NAME:-StarNest}
     ports:
       - "9999:9999"
     networks:
@@ -56,7 +56,7 @@ services:
 
   # Supabase Storage (Storage API)
   supabase-storage:
-    image: supabase/storage-api:v1.8.0
+    image: supabase/storage-api:latest
     container_name: starnest-storage
     depends_on:
       postgres:
@@ -66,12 +66,14 @@ services:
     environment:
       ANON_KEY: ${SUPABASE_ANON_KEY}
       SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_DB: postgres
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       PGRST_DB_SCHEMAS: storage,public
+      PGRST_JWT_SECRET: ${SUPABASE_JWT_SECRET:-your-super-secret-jwt-token-with-at-least-32-characters-long}
       FILE_SIZE_LIMIT: 52428800
       STORAGE_BACKEND: file
       FILE_STORAGE_BACKEND_PATH: /var/lib/storage
@@ -100,10 +102,13 @@ services:
       DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
       DB_ENC_KEY: supabaserealtime
       API_JWT_SECRET: ${SUPABASE_JWT_SECRET:-your-super-secret-jwt-token-with-at-least-32-characters-long}
-      FLY_ALLOC_ID: fly123
+      SECRET_KEY_BASE: ${SUPABASE_JWT_SECRET:-your-super-secret-jwt-token-with-at-least-32-characters-long}
+      # Disable clustering to suppress DNS warnings (single instance deployment)
+      FLY_ALLOC_ID: local
       FLY_APP_NAME: realtime
       SECURE_CHANNELS: "true"
-      ERL_AFLAGS: -proto_dist inet_tcp
+      # Disable libcluster DNS polling
+      ERL_FLAGS: "-kernel inet_dist_listen_min 9100 -kernel inet_dist_listen_max 9100"
     ports:
       - "4000:4000"
     networks:
@@ -168,13 +173,13 @@ services:
       - video_uploads:/uploads
       - video_processed:/processed
       - ./scripts/transcode.sh:/transcode.sh:ro
-    command: sh -c "chmod +x /transcode.sh && tail -f /dev/null"
+    command: ["sh", "-c", "chmod +x /transcode.sh && tail -f /dev/null"]
     networks:
       - starnest-network
 
-  # Nginx for Video Serving
+  # Nginx for Video Serving (using OpenResty for Lua support)
   nginx:
-    image: nginx:alpine
+    image: openresty/openresty:alpine
     container_name: starnest-nginx
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -199,6 +204,7 @@ services:
       - smtp-server
     environment:
       NODE_ENV: production
+      # DATABASE_URL is constructed with URL-encoded password to handle special characters
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
       SUPABASE_URL: http://supabase-kong:8000
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
@@ -211,7 +217,8 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL}
-      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@starnest.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe123!}
       ADMIN_2FA_CODE_EXPIRY_SECONDS: ${ADMIN_2FA_CODE_EXPIRY_SECONDS}
       VIDEO_SIGNING_SECRET: ${VIDEO_SIGNING_SECRET}
       VIDEO_URL_EXPIRY_SECONDS: ${VIDEO_URL_EXPIRY_SECONDS}
@@ -224,6 +231,7 @@ services:
     volumes:
       - video_uploads:/app/uploads
       - video_processed:/app/processed
+      - ./logs:/app/logs
     ports:
       - "3000:3000"
     networks:
