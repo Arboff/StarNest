@@ -1,0 +1,105 @@
+# Coolify Configuration File
+# This file provides additional configuration for Coolify deployments
+
+version: "1.0"
+
+# Build configuration
+build:
+  # Use Docker Compose if available, otherwise use Nixpacks
+  type: "docker-compose"  # Options: docker-compose, nixpacks, dockerfile
+  
+  # Docker Compose file location (relative to repo root)
+  compose_file: "docker-compose.yml"
+  
+  # Services to expose publicly
+  public_services:
+    - nextjs  # Main Next.js application
+    - nginx    # Video streaming server
+  
+  # Internal services (not exposed)
+  internal_services:
+    - postgres
+    - supabase-auth
+    - supabase-storage
+    - supabase-realtime
+    - supabase-rest
+    - supabase-kong
+    - ffmpeg-worker
+    - smtp-server
+
+# Port configuration
+ports:
+  - name: "nextjs"
+    container_port: 3000
+    public_port: 3000
+    protocol: "http"
+  
+  - name: "nginx"
+    container_port: 8080
+    public_port: 8080
+    protocol: "http"
+
+# Health checks
+healthchecks:
+  nextjs:
+    path: "/"
+    interval: 30
+    timeout: 10
+    retries: 3
+  
+  nginx:
+    path: "/health"
+    interval: 30
+    timeout: 10
+    retries: 3
+
+# Volume mounts (persistent storage)
+volumes:
+  - name: "postgres_data"
+    mount_path: "/var/lib/postgresql/data"
+  
+  - name: "storage_data"
+    mount_path: "/var/lib/storage"
+  
+  - name: "video_uploads"
+    mount_path: "/app/uploads"
+  
+  - name: "video_processed"
+    mount_path: "/app/processed"
+
+# Environment variables (these will be set in Coolify UI, but listed here for reference)
+# All variables from .env.example should be configured in Coolify's environment variables section
+
+# Deployment hooks
+hooks:
+  before_deploy:
+    - echo "Starting StarNest deployment..."
+  
+  after_deploy:
+    - echo "StarNest deployed successfully!"
+    - echo "Don't forget to:"
+    - echo "1. Create admin user"
+    - echo "2. Set up Stripe webhook"
+    - echo "3. Configure SMTP for production"
+
+# Resource limits (adjust based on your server)
+resources:
+  nextjs:
+    memory: "2G"
+    cpu: "1"
+  
+  postgres:
+    memory: "1G"
+    cpu: "0.5"
+  
+  nginx:
+    memory: "512M"
+    cpu: "0.25"
+
+# Auto-scaling (optional)
+# scaling:
+#   nextjs:
+#     min_replicas: 1
+#     max_replicas: 3
+#     target_cpu: 70
+

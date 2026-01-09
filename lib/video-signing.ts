@@ -1,0 +1,40 @@
+import * as crypto from 'crypto'
+
+const SIGNING_SECRET = process.env.VIDEO_SIGNING_SECRET || 'default-secret-change-in-production'
+const EXPIRY_SECONDS = parseInt(process.env.VIDEO_URL_EXPIRY_SECONDS || '3600')
+
+export function signVideoUrl(path: string): string {
+  const expires = Math.floor(Date.now() / 1000) + EXPIRY_SECONDS
+  const message = `${path}:${expires}`
+  
+  const hmac = crypto.createHmac('sha256', SIGNING_SECRET)
+  hmac.update(message)
+  const signature = hmac.digest('hex')
+  
+  const separator = path.includes('?') ? '&' : '?'
+  return `${path}${separator}sig=${signature}&exp=${expires}`
+}
+
+export function verifyVideoSignature(
+  path: string,
+  signature: string,
+  expires: string
+): boolean {
+  const expiresNum = parseInt(expires)
+  const currentTime = Math.floor(Date.now() / 1000)
+  
+  if (expiresNum < currentTime) {
+    return false
+  }
+  
+  const message = `${path}:${expires}`
+  const hmac = crypto.createHmac('sha256', SIGNING_SECRET)
+  hmac.update(message)
+  const expectedSignature = hmac.digest('hex')
+  
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expectedSignature)
+  )
+}
+

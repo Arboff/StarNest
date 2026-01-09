@@ -1,0 +1,40 @@
+# Nixpacks Configuration for StarNest
+# This file helps Coolify build the Next.js application
+
+[phases.setup]
+nixPkgs = ["nodejs-20_x"]
+
+[phases.install]
+cmds = [
+  "npm ci --legacy-peer-deps || npm install --legacy-peer-deps"
+]
+
+[phases.build]
+cmds = [
+  "npm run build"
+]
+
+[start]
+cmd = "npm start"
+
+[providers]
+node = "20"
+
+# Environment variables that should be available at build time
+[build]
+env = [
+  "NODE_ENV=production",
+  "NEXT_TELEMETRY_DISABLED=1"
+]
+
+# Static files to include
+[staticAssets]
+"public" = "/public"
+
+# Health check endpoint
+[healthcheck]
+path = "/"
+interval = 30
+timeout = 10
+retries = 3
+
